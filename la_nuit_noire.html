@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La nuit noire — Marek Błasiak</title>
+<meta name="description" content="La nuit noire — projekt Marka Błasiaka, Brand & Visual Designer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,600;0,700;1,300&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://use.typekit.net/vdg0pgo.css">
+<link rel="stylesheet" href="https://use.typekit.net/pfa6wsx.css">
+<link rel="stylesheet" href="https://use.typekit.net/ciy2zta.css">
+<link rel="stylesheet" href="https://use.typekit.net/qyk2ydg.css">
+<link rel="stylesheet" href="https://use.typekit.net/cgo2cyb.css">
+
+<style>
+  :root{
+    --bg: #ffffff;
+    /* Kolor menu (logo, 3 działy, ikony social) na tej podstronie —
+       jednolity, jaśniejszy HEX #a0a0a0 (poprzednio #4e4e4e), dobrany tak,
+       żeby dobrze czytał się na czarnym tle / zdjęciu w tle. */
+    --ink: #a0a0a0;
+    --muted: #a0a0a0;
+    --accent: #a0a0a0;
+    --icon-color: #a0a0a0;
+    --header-h: 78px;
+    --header-margin: 22px;
+    /* Margines górny nagłówka po rozpoczęciu scrollowania — identyczna
+       logika jak na stronie głównej (patrz index.html). */
+    --header-margin-scrolled: 6px;
+    --edge: clamp(16px, 6vw, 90px);
+    --font-brandon: "brandon-grotesque", 'Inter', sans-serif;
+
+    /* Kolor przesuwanej kreski pod menu (WORKS / ABOUT ME / CONTACT) —
+       identyczny jak na stronie głównej. */
+    --nav-indicator-color: #e3b04b;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{ height: 100%; }
+
+  body{
+    margin: 0;
+    background: #000;
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  a{ color: inherit; text-decoration: none; }
+
+  img, svg{ display:block; max-width:100%; }
+
+  /* ---------- PRZYCIEMNIENIE PRZY WEJŚCIU NA PODSTRONĘ ----------
+     Cała strona startuje w pełnej czerni (nakładka na wierzchu wszystkiego)
+     i po wczytaniu płynnie przechodzi do pełnej transparentności w ciągu 1s
+     — dopiero wtedy w pełni widać grafikę projektu w tle. Kolejność całej
+     sekwencji (patrz też skrypt na dole pliku):
+       1) czerń -> transparentność nakładki (1s),
+       2) 1s pełnej widoczności samej grafiki, bez menu,
+       3) dopiero potem menu pojawia się (przejście z 0% do 100% opacity, 0.5s). */
+  #page-fade-overlay{
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: #000;
+    opacity: 1;
+    pointer-events: none;
+    transition: opacity 1s ease;
+  }
+
+  #page-fade-overlay.is-hidden{
+    opacity: 0;
+  }
+
+  /* ---------- PRZEJŚCIE WYJŚCIOWE (powrót na index.html) ----------
+     Kliknięcie w logo lub w dowolny z 3 działów menu (WORKS / ABOUT ME /
+     CONTACT) — czyli linki prowadzące na index.html — nie nawiguje od razu:
+     najpierw pojawia się BIAŁE tło na całym ekranie (0% -> 100% opacity w
+     ciągu 0.5s), a dopiero po tym przejściu następuje właściwa nawigacja
+     (patrz skrypt na dole pliku). */
+  #exit-fade-overlay{
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+  }
+
+  #exit-fade-overlay.is-active{
+    opacity: 1;
+  }
+
+  /* ---------- HEADER ----------
+     Struktura, elementy i układ IDENTYCZNE jak w index.html (logo + podtytuł
+     po lewej, wyśrodkowane menu z przesuwaną kreską pod pozycją, ikony social
+     + przycisk mobilnego menu po prawej, to samo ścieśnianie + białe tło przy
+     scrollu). Różnice względem index.html wynikają wyłącznie z czarnego tła
+     tej podstrony: kolor menu to #a0a0a0 (patrz :root) oraz całość jest na
+     starcie niewidoczna i pojawia się dopiero po sekwencji przyciemnienia
+     opisanej wyżej. */
+
+  .site-header{
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+    /* Nowy stacking context — zapobiega sytuacji, w której efekt
+       mix-blend-mode na logo (patrz .logo-glow) "przebija się" przez białe
+       tło nagłówka i miesza z czarnym obrazem w tle strony, przez co po
+       rozpoczęciu scrollowania białe podbicie potrafiło wyglądać na czarne. */
+    isolation: isolate;
+    background-color: transparent;
+    padding-top: var(--header-margin);
+    padding-bottom: 0;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0);
+    pointer-events: none;
+    /* [Aktualizacja] Pojawianie się menu skrócone z 1s do 0.5s. */
+    opacity: 0;
+    transition: opacity 0.5s ease, padding-top 0.35s ease, padding-bottom 0.35s ease,
+                background-color 0.35s ease, box-shadow 0.35s ease;
+  }
+
+  .site-header.is-visible{
+    opacity: 1;
+  }
+
+  .site-header.is-scrolled{
+    padding-top: var(--header-margin-scrolled);
+    padding-bottom: var(--header-margin-scrolled);
+    /* [Poprawka] Tło po rozpoczęciu scrollowania jest teraz CZARNE (nie
+       białe) — spójne z czarnym motywem tej podstrony. */
+    background-color: #000000;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  .site-header.is-scrolled .header-inner{
+    height: calc(var(--header-h) * 3/4);
+  }
+
+  .header-inner{
+    position: relative;
+    /* Domyślnie nieklikalne, dopóki menu jest niewidoczne — patrz
+       .site-header.is-visible .header-inner niżej. */
+    pointer-events: none;
+    width: 100%;
+    padding: 0 var(--edge);
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    transition: height 0.35s ease;
+  }
+
+  .site-header.is-visible .header-inner,
+  .site-header.is-visible .mobile-panel{
+    pointer-events: auto;
+  }
+
+  .brand{
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    min-width: 0;
+  }
+
+  .logo-link{
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    font-family: var(--font-brandon);
+    font-weight: 400;
+    font-size: calc(18px + 3pt);
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  .logo-link .weight-light{ font-weight: 700; opacity: 0.7; }
+
+  /* Świetlny efekt na logo — identyczny jak na stronie głównej, na czarnym
+     tle (mix-blend-mode: screen) jest równie dobrze widoczny. */
+  .logo-glow{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.6;
+    mix-blend-mode: screen;
+    background-image: radial-gradient(circle at 50% 50%, #8ab0ff 0%, #3f5fc4 22%, #0a0a0a 48%);
+    background-size: 260% 260%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: logoGlow 12s ease-in-out infinite;
+  }
+
+  @keyframes logoGlow{
+    0%   { background-position: 58% 42%; }
+    14%  { background-position: 76% 22%; }
+    30%  { background-position: 62% 65%; }
+    47%  { background-position: 84% 48%; }
+    63%  { background-position: 67% 72%; }
+    80%  { background-position: 79% 30%; }
+    100% { background-position: 58% 42%; }
+  }
+
+  .logo-divider{
+    width: 1px;
+    height: 16px;
+    background: currentColor;
+    opacity: 0.25;
+    flex: none;
+  }
+
+  .logo-subtitle{
+    font-size: calc(11px + 3pt);
+    font-weight: 300;
+    letter-spacing: 5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .header-right{
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  /* Menu wycentrowane niezależnie od loga i ikon po prawej — identycznie
+     jak na stronie głównej. */
+  .main-nav{
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 32px;
+  }
+
+  .nav-link{
+    position: relative;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    font-size: calc(11px + 3pt);
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    text-transform: lowercase;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+
+  .nav-link::first-letter{
+    text-transform: uppercase;
+  }
+
+  .nav-link:hover,
+  .nav-link.active{
+    color: var(--ink);
+  }
+
+  /* Przesuwana kreska pod aktywną/najechaną pozycją menu — identyczna jak
+     na stronie głównej (WORKS jest aktywne, bo ten projekt należy do
+     działu Works). */
+  .nav-indicator{
+    position: absolute;
+    left: 0;
+    bottom: -10px;
+    width: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--nav-indicator-color, #e3b04b);
+    transition: transform 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+    pointer-events: none;
+  }
+
+  .nav-indicator.no-anim{
+    transition: none;
+  }
+
+  .social-links{
+    display: flex;
+    align-items: center;
+    gap: 44px;
+  }
+
+  .social-links a{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    color: var(--icon-color);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .social-links a:hover{ opacity: 0.6; }
+
+  .social-links svg{ width: 100%; height: 100%; }
+
+  .menu-toggle{
+    display: none;
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+  }
+
+  .menu-toggle svg{ width: 22px; height: 22px; }
+
+  .mobile-panel{
+    display: none;
+    pointer-events: auto;
+    width: 100%;
+    margin-top: 10px;
+    padding: 18px var(--edge) 22px;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(6px);
+    border-top: 1px solid rgba(0,0,0,0.06);
+  }
+
+  .mobile-panel.open{ display: block; }
+
+  .mobile-panel .main-nav{
+    position: static;
+    transform: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 36px;
+  }
+
+  .mobile-panel .nav-indicator{ display: none; }
+
+  .mobile-panel .social-links{ gap: 22px; }
+
+  /* ---------- HERO / GRAFIKI PROJEKTU ---------- */
+
+  .hero{
+    position: relative;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000;
+  }
+
+  /* Tylko pierwsza (główna) grafika siedzi bezpośrednio pod sticky
+     nagłówkiem — ujemny margines kompensuje jego wysokość, żeby zdjęcie
+     zaczynało się od samej góry ekranu. Kolejne dwie grafiki (patrz HTML
+     niżej) idą normalnym tokiem strony, bez tej korekty. */
+  .hero--primary{
+    margin-top: calc(-1 * (var(--header-h) + var(--header-margin)));
+  }
+
+  /* Grafika: assets/La_nuit_noire.webp (główna) + dwie kolejne w tym samym
+     folderze, rozdzielczość 4K (3840x2160). Skalowane responsywnie tak, aby
+     zawsze wypełniały cały ekran (object-fit: cover). */
+  .hero-image{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  @media (max-width: 1500px){
+    .logo-divider,
+    .logo-subtitle{
+      display: none;
+    }
+  }
+
+  @media (max-width: 1200px){
+    .header-inner .main-nav,
+    .header-right .social-links{ display: none; }
+
+    .menu-toggle{ display: inline-flex; }
+  }
+
+  @media (max-width: 560px){
+    .logo-subtitle{ display: none; }
+    .logo-divider{ display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="page-fade-overlay" aria-hidden="true"></div>
+<div id="exit-fade-overlay" aria-hidden="true"></div>
+
+<svg style="display:none" aria-hidden="true">
+  <symbol id="icon-artstation" viewBox="0 0 26 26">
+    <g transform="scale(0.8125)">
+      <path fill="currentColor" d="M0 23.63l2.703 4.672c0.552 1.094 1.667 1.781 2.885 1.781h17.943l-3.724-6.453zM32 23.661c0-0.641-0.193-1.245-0.516-1.75l-10.516-18.276c-0.557-1.057-1.656-1.719-2.854-1.719h-5.557l16.24 28.135 2.563-4.432c0.5-0.849 0.641-1.224 0.641-1.958zM17.161 19.047l-7.255-12.568-7.26 12.568z"/>
+    </g>
+  </symbol>
+
+  <symbol id="icon-linkedin" viewBox="0 0 26 26">
+    <g transform="scale(0.050781)">
+      <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M116.504,500.219V170.654H6.975v329.564H116.504
+        L116.504,500.219z M61.751,125.674c38.183,0,61.968-25.328,61.968-56.953c-0.722-32.328-23.785-56.941-61.252-56.941
+        C24.994,11.781,0.5,36.394,0.5,68.722c0,31.625,23.772,56.953,60.53,56.953H61.751L61.751,125.674z M177.124,500.219
+        c0,0,1.437-298.643,0-329.564H286.67v47.794h-0.727c14.404-22.49,40.354-55.533,99.44-55.533
+        c72.085,0,126.116,47.103,126.116,148.333v188.971H401.971V323.912c0-44.301-15.848-74.531-55.497-74.531
+        c-30.254,0-48.284,20.38-56.202,40.08c-2.897,7.012-3.602,16.861-3.602,26.711v184.047H177.124L177.124,500.219z"/>
+    </g>
+  </symbol>
+
+  <symbol id="icon-instagram" viewBox="0 0 26 26">
+    <g transform="scale(1.083333)">
+      <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M12 18C15.3137 18 18 15.3137 18 12C18 8.68629 15.3137 6 12 6C8.68629 6 6 8.68629 6 12C6 15.3137 8.68629 18 12 18ZM12 16C14.2091 16 16 14.2091 16 12C16 9.79086 14.2091 8 12 8C9.79086 8 8 9.79086 8 12C8 14.2091 9.79086 16 12 16Z"/>
+      <path fill="currentColor" d="M18 5C17.4477 5 17 5.44772 17 6C17 6.55228 17.4477 7 18 7C18.5523 7 19 6.55228 19 6C19 5.44772 18.5523 5 18 5Z"/>
+      <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M1.65396 4.27606C1 5.55953 1 7.23969 1 10.6V13.4C1 16.7603 1 18.4405 1.65396 19.7239C2.2292 20.8529 3.14708 21.7708 4.27606 22.346C5.55953 23 7.23969 23 10.6 23H13.4C16.7603 23 18.4405 23 19.7239 22.346C20.8529 21.7708 21.7708 20.8529 22.346 19.7239C23 18.4405 23 16.7603 23 13.4V10.6C23 7.23969 23 5.55953 22.346 4.27606C21.7708 3.14708 20.8529 2.2292 19.7239 1.65396C18.4405 1 16.7603 1 13.4 1H10.6C7.23969 1 5.55953 1 4.27606 1.65396C3.14708 2.2292 2.2292 3.14708 1.65396 4.27606ZM13.4 3H10.6C8.88684 3 7.72225 3.00156 6.82208 3.0751C5.94524 3.14674 5.49684 3.27659 5.18404 3.43597C4.43139 3.81947 3.81947 4.43139 3.43597 5.18404C3.27659 5.49684 3.14674 5.94524 3.0751 6.82208C3.00156 7.72225 3 8.88684 3 10.6V13.4C3 15.1132 3.00156 16.2777 3.0751 17.1779C3.14674 18.0548 3.27659 18.5032 3.43597 18.816C3.81947 19.5686 4.43139 20.1805 5.18404 20.564C5.49684 20.7234 5.94524 20.8533 6.82208 20.9249C7.72225 20.9984 8.88684 21 10.6 21H13.4C15.1132 21 16.2777 20.9984 17.1779 20.9249C18.0548 20.8533 18.5032 20.7234 18.816 20.564C19.5686 20.1805 20.1805 19.5686 20.564 18.816C20.7234 18.5032 20.8533 18.0548 20.9249 17.1779C20.9984 16.2777 21 15.1132 21 13.4V10.6C21 8.88684 20.9984 7.72225 20.9249 6.82208C20.8533 5.94524 20.7234 5.49684 20.564 5.18404C20.1805 4.43139 19.5686 3.81947 18.816 3.43597C18.5032 3.27659 18.0548 3.14674 17.1779 3.0751C16.2777 3.00156 15.1132 3 13.4 3Z"/>
+    </g>
+  </symbol>
+
+  <symbol id="icon-youtube" viewBox="0 0 26 26">
+    <g transform="scale(1.3) translate(0,3)">
+      <g transform="translate(-300, -7442)" fill="currentColor">
+        <g transform="translate(56, 160)">
+          <path d="M251.988432,7291.58588 L251.988432,7285.97425 C253.980638,7286.91168 255.523602,7287.8172 257.348463,7288.79353 C255.843351,7289.62824 253.980638,7290.56468 251.988432,7291.58588 M263.090998,7283.18289 C262.747343,7282.73013 262.161634,7282.37809 261.538073,7282.26141 C259.705243,7281.91336 248.270974,7281.91237 246.439141,7282.26141 C245.939097,7282.35515 245.493839,7282.58153 245.111335,7282.93357 C243.49964,7284.42947 244.004664,7292.45151 244.393145,7293.75096 C244.556505,7294.31342 244.767679,7294.71931 245.033639,7294.98558 C245.376298,7295.33761 245.845463,7295.57995 246.384355,7295.68865 C247.893451,7296.0008 255.668037,7296.17532 261.506198,7295.73552 C262.044094,7295.64178 262.520231,7295.39147 262.895762,7295.02447 C264.385932,7293.53455 264.28433,7285.06174 263.090998,7283.18289"/>
+        </g>
+      </g>
+    </g>
+  </symbol>
+</svg>
+
+<header class="site-header" id="siteHeader">
+  <div class="header-inner">
+    <div class="brand">
+      <a href="index.html" class="logo-link" aria-label="Marek Błasiak — strona główna">
+        MAREK<span class="weight-light">BŁASIAK</span>
+        <span class="logo-glow" aria-hidden="true">MAREK<span class="weight-light">BŁASIAK</span></span>
+      </a>
+      <span class="logo-divider" aria-hidden="true"></span>
+      <span class="logo-subtitle">BRAND &amp; VISUAL DESIGNER</span>
+    </div>
+
+    <nav class="main-nav" aria-label="Nawigacja główna">
+      <a href="index.html" class="nav-link active">WORKS</a>
+      <a href="index.html" class="nav-link">ABOUT ME</a>
+      <a href="index.html" class="nav-link">CONTACT</a>
+      <span class="nav-indicator" aria-hidden="true"></span>
+    </nav>
+
+    <div class="header-right">
+      <div class="social-links" aria-label="Profile w serwisach społecznościowych — nagłówek">
+        <a href="https://www.artstation.com/marekblasiak" target="_blank" rel="noopener" aria-label="ArtStation"><svg><use href="#icon-artstation"/></svg></a>
+        <a href="https://www.linkedin.com/in/marek-b%C5%82asiak-a81131273/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg><use href="#icon-linkedin"/></svg></a>
+        <a href="https://www.instagram.com/marek_blasiak/" target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#icon-instagram"/></svg></a>
+        <a href="https://www.youtube.com" target="_blank" rel="noopener" aria-label="YouTube"><svg><use href="#icon-youtube"/></svg></a>
+      </div>
+
+      <button class="menu-toggle" id="menuToggle" aria-label="Otwórz menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-panel" id="mobilePanel">
+    <nav class="main-nav" aria-label="Nawigacja główna (mobile)">
+      <a href="index.html" class="nav-link active">WORKS</a>
+      <a href="index.html" class="nav-link">ABOUT ME</a>
+      <a href="index.html" class="nav-link">CONTACT</a>
+    </nav>
+    <div class="social-links" aria-label="Profile w serwisach społecznościowych — menu mobilne">
+      <a href="https://www.artstation.com/marekblasiak" target="_blank" rel="noopener" aria-label="ArtStation"><svg><use href="#icon-artstation"/></svg></a>
+      <a href="https://www.linkedin.com/in/marek-b%C5%82asiak-a81131273/" target="_blank" rel="noopener" aria-label="LinkedIn"><svg><use href="#icon-linkedin"/></svg></a>
+      <a href="https://www.instagram.com/marek_blasiak/" target="_blank" rel="noopener" aria-label="Instagram"><svg><use href="#icon-instagram"/></svg></a>
+      <a href="https://www.youtube.com" target="_blank" rel="noopener" aria-label="YouTube"><svg><use href="#icon-youtube"/></svg></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Grafika główna projektu: assets/La_nuit_noire.webp, rozdzielczość
+       3840x2160 (4K). Skalowana responsywnie tak, aby zawsze wypełniała
+       cały ekran (object-fit: cover). -->
+  <div class="hero hero--primary">
+    <img class="hero-image" src="assets/La_nuit_noire.webp" alt="La nuit noire — projekt Marka Błasiaka" loading="eager">
+  </div>
+
+  <!-- Dwie kolejne grafiki projektu pod głównym zdjęciem — placeholdery,
+       podmień src na docelowe pliki w folderze assets/, gdy będą gotowe. -->
+  <div class="hero">
+    <img class="hero-image" src="assets/La_nuit_noire-02.webp" alt="La nuit noire — projekt Marka Błasiaka, ujęcie 2" loading="lazy">
+  </div>
+
+  <div class="hero">
+    <img class="hero-image" src="assets/La_nuit_noire-03.webp" alt="La nuit noire — projekt Marka Błasiaka, ujęcie 3" loading="lazy">
+  </div>
+</main>
+
+<script>
+  (function(){
+    var toggle = document.getElementById('menuToggle');
+    var panel = document.getElementById('mobilePanel');
+    var header = document.getElementById('siteHeader');
+    var overlay = document.getElementById('page-fade-overlay');
+    var exitOverlay = document.getElementById('exit-fade-overlay');
+
+    toggle.addEventListener('click', function(){
+      var isOpen = panel.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+
+    panel.addEventListener('click', function(e){
+      if (e.target.closest('a')){
+        panel.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    window.addEventListener('resize', function(){
+      if (window.innerWidth > 900){
+        panel.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Sekwencja wejściowa:
+    // 1) nakładka (#page-fade-overlay) przechodzi z pełnej czerni do pełnej
+    //    transparentności w ciągu 1s (klasa .is-hidden, przejście zdefiniowane
+    //    w CSS) — dopiero wtedy w pełni widać grafikę projektu w tle,
+    // 2) po tej 1s trwa kolejna 1s pełnej widoczności samej grafiki, bez menu,
+    // 3) dopiero potem menu (logo, 3 działy, ikony social) pojawia się,
+    //    przechodząc z 0% do 100% opacity w ciągu kolejnych 0.5s (klasa .is-visible
+    //    na <header>, przejście zdefiniowane w CSS).
+    window.addEventListener('load', function(){
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          overlay.classList.add('is-hidden');
+        });
+      });
+
+      setTimeout(function(){
+        header.classList.add('is-visible');
+      }, 2000); // 1s zaciemnienia + 1s pełnej widoczności grafiki przed menu
+    });
+
+    // Przejście wyjściowe: kliknięcie w logo lub w dowolny dział menu
+    // (WORKS / ABOUT ME / CONTACT) — czyli linki do index.html — najpierw
+    // pokazuje białe tło na całym ekranie (0.5s), a dopiero potem nawiguje.
+    var exitLinks = document.querySelectorAll('.site-header a[href="index.html"]');
+    exitLinks.forEach(function(link){
+      link.addEventListener('click', function(e){
+        e.preventDefault();
+        var destination = link.href;
+        exitOverlay.classList.add('is-active');
+        window.setTimeout(function(){
+          window.location.href = destination;
+        }, 500);
+      });
+    });
+  })();
+
+  /* Przesuwana kreska pod menu desktopowym — identyczna logika jak na
+     stronie głównej. */
+  (function(){
+    var nav = document.querySelector('.header-inner .main-nav');
+    if (!nav) return;
+    var indicator = nav.querySelector('.nav-indicator');
+    var links = Array.prototype.slice.call(nav.querySelectorAll('.nav-link'));
+    if (!indicator || !links.length) return;
+    var activeLink = nav.querySelector('.nav-link.active') || links[0];
+    var indicatorWidth = null;
+
+    function moveIndicatorTo(link, animate){
+      var navRect = nav.getBoundingClientRect();
+      var linkRect = link.getBoundingClientRect();
+
+      if (indicatorWidth === null){
+        var activeRect = activeLink.getBoundingClientRect();
+        indicatorWidth = activeRect.width / 2;
+        indicator.style.width = indicatorWidth + 'px';
+      }
+
+      var offset = linkRect.left - navRect.left + (linkRect.width - indicatorWidth) / 2;
+
+      if (animate === false) indicator.classList.add('no-anim');
+      indicator.style.transform = 'translateX(' + offset + 'px)';
+      if (animate === false){
+        void indicator.offsetWidth;
+        indicator.classList.remove('no-anim');
+      }
+    }
+
+    moveIndicatorTo(activeLink, false);
+
+    links.forEach(function(link){
+      link.addEventListener('mouseenter', function(){ moveIndicatorTo(link); });
+      link.addEventListener('focus', function(){ moveIndicatorTo(link); });
+    });
+
+    nav.addEventListener('mouseleave', function(){ moveIndicatorTo(activeLink); });
+
+    window.addEventListener('resize', function(){
+      indicatorWidth = null;
+      moveIndicatorTo(activeLink, false);
+    });
+  })();
+
+  /* Ścieśnianie nagłówka + białe tło z cieniem po rozpoczęciu scrollowania —
+     identyczna logika jak na stronie głównej. */
+  (function(){
+    var header = document.querySelector('.site-header');
+    if (!header) return;
+
+    function onScroll(){
+      if (window.scrollY > 4){
+        header.classList.add('is-scrolled');
+      } else {
+        header.classList.remove('is-scrolled');
+      }
+    }
+
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  })();
+</script>
+
+</body>
+</html>
